@@ -21,11 +21,10 @@ func generateRandomElements(size int) []int {
 	}
 
 	result := []int{}
-	src := rand.NewSource(time.Now().Unix())
+	random := rand.New(rand.NewSource(time.Now().Unix()))
 
 	for i := 0; i < size; i++ {
-		randomNumber := src.Int63()
-		result = append(result, int(randomNumber))
+		result = append(result, int(random.Int63()))
 	}
 
 	return result
@@ -34,17 +33,17 @@ func generateRandomElements(size int) []int {
 // maximum returns the maximum number of elements.
 func maximum(data []int) int {
 	// ваш код здесь
-	max := 0
-
-	if data == nil || len(data) <= 1 {
-		fmt.Println("Data is empty or have 0 or only 1 element!")
+	if len(data) <= 1 {
+		fmt.Println("Data is empty or have only 1 element!")
 		return 0
 	}
+
+	max := 0
 
 	for i := 0; i < len(data); i++ {
 
 		if data[i] < 0 {
-			fmt.Printf("Data have negative element!\n It's number %v\n It's value %v\n Look at generator!\n", data[i], i)
+			fmt.Printf("Data have negative element!\n It's number %v\n It's value %v\n", data[i], i)
 			return 0
 		}
 
@@ -58,29 +57,37 @@ func maximum(data []int) int {
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
 	// ваш код здесь
-	if data == nil || len(data) <= 1 {
-		fmt.Println("Data is empty or have 0 or only 1 element!")
+	if len(data) <= 1 {
+		fmt.Println("Data is empty or have only 1 element!")
 		return 0
 	}
 
 	var wg sync.WaitGroup
 
-	max := 0
-	maxSlice := []int{}
+	maxSlice := make([]int, 0, CHUNKS)
 
-	end := len(data) / CHUNKS
+	eighth := len(data) / CHUNKS
 
 	for j := 0; j < CHUNKS; j++ {
-		go func() {
-			wg.Add(1)
+		wg.Add(1)
+		go func(j int) {
 
-			begin := end * j
+			begin := eighth * j
+			end := begin + eighth
 			maxIndex := 0
 
-			for i := begin; i < (begin + end); i++ {
+			if end > len(data) {
+				end = len(data)
+			}
+
+			if begin >= end {
+				return
+			}
+
+			for i := begin; i < end; i++ {
 
 				if data[i] < 0 {
-					fmt.Printf("Data have negative element!\n It's number %v\n It's value %v\n Look at generator!\n", data[i], i)
+					fmt.Printf("Data have negative element!\n It's number %v\n It's value %v\n", data[i], i)
 					return
 				}
 
@@ -89,10 +96,13 @@ func maxChunks(data []int) int {
 				}
 			}
 			maxSlice = append(maxSlice, maxIndex)
+
 			wg.Done()
-		}()
+		}(j)
 	}
 	wg.Wait()
+
+	max := 0
 
 	for k := 0; k < len(maxSlice); k++ {
 		if max < maxSlice[k] {
